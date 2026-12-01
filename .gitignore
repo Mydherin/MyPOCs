@@ -1,0 +1,30 @@
+# macOS
+.DS_Store
+
+# Editores
+.idea/
+.vscode/
+*.swp
+
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Dependencias y entornos
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Compilación y resultados
+dist/
+build/
+target/
+coverage/
+
+# Logs y temporales
+*.log
+tmp/
