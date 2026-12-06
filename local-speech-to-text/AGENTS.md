@@ -50,7 +50,20 @@ La solución debe servir como patrón reutilizable: un backend que se consume de
 
 ### Estado actual
 
-La investigación inicial está hecha. Todavía no hay código ni mediciones propias. La siguiente fase es la 1.
+- **Fase 1:** `spa-stt/` y `core/` están creados. Permiten grabar y guardar pruebas, y consultarlas en el catálogo. Se han comprobado con pruebas automatizadas y, en el navegador integrado, con una señal sintética. El [README](README.md) explica cómo arrancarlos, el formato de los datos y cómo cargar las pruebas.
+- **Pendiente antes de crear el catálogo:** hacer con el usuario la comprobación de RT-10, siguiendo los pasos del README. Todavía no se ha probado un micrófono real, ni su uso a la vez que Claude, ni la grabación con la SPA en segundo plano.
+- **Riesgo conocido:** en una prueba sintética de 10 minutos, hubo un hueco de 10 ms relleno con silencio mientras el equipo estaba ocupado. Lo más probable es que ocurriera en el navegador, antes de llegar al AudioWorklet, pero no se ha confirmado. Ahora la SPA avisa de estos cortes, aunque no se ha comprobado si ocurren con un micrófono real.
+- **Siguiente fase:** la 2. Todavía no hay pruebas reales en el catálogo, código de voz a texto ni mediciones propias.
+
+### Implementación de la fase 1
+
+El agente eligió estos detalles. **No son requisitos del usuario** y se pueden cambiar:
+
+- **Core:** usa Fastify y guarda los datos en archivos, sin base de datos. Cada prueba es una carpeta de `core/data/recordings/` con `audio.wav`, `transcript.txt` y `metadata.json`. Se prepara en `core/data/staging/` y se publica al moverla en una sola operación. No cambies el formato de `metadata.json` sin actualizar `schemaVersion` ni sin tener en cuenta las pruebas ya guardadas.
+- **Audio:** un AudioWorklet captura el audio, que se guarda como WAV PCM float de 32 bits con la frecuencia de Web Audio. Si el navegador indica la del micrófono, se intenta usar la misma. El audio solo se convertirá a 16 kHz al evaluarlo, sin modificar el original.
+- **Límites:** 15 minutos y 512 MiB por grabación, 256 KiB por transcripción y 30 segundos de audio sin confirmar entre el AudioWorklet y la página.
+- **Texto:** se envía dentro de un JSON porque un campo de `multipart/form-data` cambiaría los saltos de línea. `spa-stt/src/lib/verbatim.ts` evita que el `<textarea>` cambie los CRLF.
+- **Versiones:** se usa TypeScript 6.0 porque la versión instalada de `typescript-eslint` no admite TypeScript 7. Se usa jsdom 29 porque la 30 no admite Node.js 24.3.
 
 ### Conclusiones de la investigación
 

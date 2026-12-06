@@ -1,0 +1,5 @@
+# Grabaciones y transcripciones del usuario: nunca deben entrar en Git
+/core/data/
+
+# TypeScript
+*.tsbuildinfo

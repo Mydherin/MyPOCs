@@ -1,0 +1,88 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light dark;
+  --canvas: #edf2f0;
+  --surface: #ffffff;
+  --sunken: #f4f7f6;
+  --line: #cfdad6;
+  --ink: #10231f;
+  --muted: #4d625c;
+  --accent: #0b6355;
+  --accent-ink: #ffffff;
+  --rec: #c8321a;
+  --rec-ink: #ffffff;
+  --warn: #7a4a00;
+  --warn-surface: #fff3d9;
+  --danger: #a12712;
+  --danger-surface: #ffebe6;
+  --ok-surface: #dff3ec;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #0c1614;
+    --surface: #14211e;
+    --sunken: #0f1b18;
+    --line: #2c403a;
+    --ink: #e9f2ef;
+    --muted: #a2b6b0;
+    --accent: #6fd6bf;
+    --accent-ink: #06231d;
+    --rec: #ff7257;
+    --rec-ink: #2b0801;
+    --warn: #ffd081;
+    --warn-surface: #33260d;
+    --danger: #ffa08c;
+    --danger-surface: #381710;
+    --ok-surface: #123a31;
+  }
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-rec: var(--rec);
+  --color-rec-ink: var(--rec-ink);
+  --color-warn: var(--warn);
+  --color-warn-surface: var(--warn-surface);
+  --color-danger: var(--danger);
+  --color-danger-surface: var(--danger-surface);
+  --color-ok-surface: var(--ok-surface);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+}
+
+@layer base {
+  body {
+    @apply min-h-dvh bg-canvas font-sans text-ink antialiased;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
+  /* Títulos que reciben el foco solo para orientar a los lectores de pantalla. */
+  h1[tabindex='-1']:focus,
+  h2[tabindex='-1']:focus {
+    outline: none;
+  }
+}
+
+@layer components {
+  .field {
+    @apply w-full rounded-lg border border-line bg-sunken px-3 py-2.5 text-base text-ink placeholder:text-muted disabled:opacity-60;
+  }
+  .card {
+    @apply rounded-2xl border border-line bg-surface;
+  }
+}
