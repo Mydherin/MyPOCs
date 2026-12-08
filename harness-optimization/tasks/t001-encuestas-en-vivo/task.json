@@ -1,0 +1,6 @@
+{
+  "title": "Pulso: encuestas en vivo (SPA + 2 microservicios replicados, SSE reanudable, outbox)",
+  "kind": "greenfield",
+  "fixture": null,
+  "timeout_min": 60
+}

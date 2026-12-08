@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Harness optimization</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1f1f1d; --muted:#76766f; --line:#e4e4df;
+          --q:#2f6fde; --c:#d2691e; --ok:#2e8b57; --bad:#c0392b; --run:#8e44ad; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 -apple-system,system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:1100px; margin:0 auto; padding:24px; display:grid; gap:16px; }
+  h1 { font-size:20px; margin:0; } h2 { font-size:14px; margin:0 0 10px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  .row { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+  .kpi b { display:block; font-size:24px; } .kpi span { color:var(--muted); font-size:12px; }
+  table { width:100%; border-collapse:collapse; }
+  th,td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12px; }
+  tr.v { cursor:pointer; } tr.v:hover { background:#fafaf8; }
+  .pill { padding:1px 8px; border-radius:99px; font-size:12px; color:#fff; white-space:nowrap; }
+  .champion { background:var(--ok); } .accepted { background:#7aa98c; } .rejected { background:var(--bad); }
+  .evaluating, .evaluated { background:var(--run); }
+  .muted { color:var(--muted); } .small { font-size:12px; }
+  pre { white-space:pre-wrap; margin:0; font:12px/1.4 ui-monospace,monospace; max-height:220px; overflow:auto; }
+  .detail td { background:#fbfbfa; }
+  svg text { font-size:11px; fill:var(--muted); }
+  button { font:inherit; font-weight:600; padding:10px 18px; border-radius:8px; border:0; background:var(--q); color:#fff; cursor:pointer; white-space:nowrap; }
+  button:disabled { background:#c9c9c4; cursor:default; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Harness optimization · bucle de mejora</h1>
+
+  <div class="card" id="nextcard">
+    <h2>Siguiente paso</h2>
+    <div style="display:flex;gap:16px;align-items:center;justify-content:space-between">
+      <div><b id="nexttext">—</b><div class="small muted" id="nextnote"></div></div>
+      <button id="nextbtn" onclick="launch()">Ejecutar siguiente paso</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Estado</h2>
+    <div id="status" class="row"></div>
+  </div>
+
+  <div class="card">
+    <h2>Evolución <span class="small" style="text-transform:none">— cuota 5h % por ejecución · punto <span style="color:var(--ok)">● GO</span> / <span style="color:var(--bad)">● NO GO</span></span></h2>
+    <svg id="chart" width="100%" height="220" viewBox="0 0 1000 220" preserveAspectRatio="none"></svg>
+  </div>
+
+  <div class="card">
+    <h2>Versiones</h2>
+    <table>
+      <thead><tr><th>Versión</th><th>Estado</th><th>Calidad</th><th>Cuota 5h</th><th>vs base</th><th>Semanal</th><th>Tokens salida</th><th>Tiempo</th><th>Hipótesis / motivo</th></tr></thead>
+      <tbody id="versions"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Bitácora de decisiones</h2>
+    <pre id="logbook" style="max-height:420px"></pre>
+  </div>
+
+  <div class="card">
+    <h2>Registro</h2>
+    <pre id="log"></pre>
+  </div>
+</main>
+<script>
+const get = p => fetch(p + '?t=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null);
+const fmt = (v, s = '') => v == null ? '—' : v + s;
+const mins = s => s == null ? '—' : (s / 60).toFixed(0) + ' min';
+const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const open = new Set();
+const saving = (v, b) => v.quota_pct == null || !b.quota_pct ? '—' : (v.quota_pct <= b.quota_pct ? '−' : '+') + Math.abs(Math.round((1 - v.quota_pct / b.quota_pct) * 100)) + '%';
+let cfg = null;
+
+async function render() {
+  cfg = cfg || await get('../loop.json');
+  const [state, vs] = [await get('../runs/state.json') || {}, await get('../runs/versions.json') || {versions:{}}];
+  const champ = vs.versions[vs.champion] || {}, base = vs.versions[vs.baseline] || {};
+  const where = [state.version, state.task, state.rep && 'r' + state.rep].filter(Boolean).join(' / ');
+  document.getElementById('status').innerHTML = [
+    ['Fase', state.phase || 'sin iniciar', where + (state.detail ? ' · ' + state.detail : '')],
+    ['Tiempo en el paso', mins(state.elapsed_s), 'actualizado ' + (state.updated_at || '—').slice(11, 19)],
+    ['Campeón', vs.champion || '—', `cuota ${fmt(champ.quota_pct, '%')} · ${saving(champ, base)} vs base`],
+    ['Versiones probadas', Object.keys(vs.versions).length, 'CLI ' + (vs.cli_version || '—')],
+  ].map(([k, v, s]) => `<div class="kpi"><span>${k}</span><b>${esc(v)}</b><span>${esc(s)}</span></div>`).join('');
+
+  const ids = Object.keys(vs.versions).sort();
+  chart(ids.map(id => vs.versions[id]), ids);
+
+  const rows = [];
+  for (const id of ids) {
+    const v = vs.versions[id];
+    rows.push(`<tr class="v" data-id="${id}">
+      <td><b>${id}</b><div class="small muted">← ${esc(v.parent || '—')} · ${v.reps || 0} rep.</div></td>
+      <td><span class="pill ${v.status}">${esc(v.status)}</span></td>
+      <td>${v.go == null ? '—' : v.go ? '<b style="color:var(--ok)">GO</b>' : '<b style="color:var(--bad)">NO GO</b>'}<div class="small muted">${(v.go_runs || []).map(g => g ? '✓' : '✗').join(' ')}</div></td>
+      <td>${fmt(v.quota_pct, '%')}${v.quota_estimated ? '*' : ''}<div class="small muted">${(v.quota_runs || []).join(' · ')}</div></td>
+      <td>${saving(v, base)}</td>
+      <td>${fmt(v.seven_day_pct, '%')}</td>
+      <td>${v.output_tokens == null ? '—' : Math.round(v.output_tokens / 1000) + 'k'}<div class="small muted">${v.cost_usd == null ? '' : '$' + v.cost_usd + ' eq.'}</div></td>
+      <td>${mins(v.duration_s)}</td>
+      <td class="small">${esc((v.hypothesis || '').split('\n')[0])}${v.reason ? `<div class="muted">→ ${esc(v.reason)}</div>` : ''}</td></tr>`);
+    if (open.has(id)) rows.push(`<tr class="detail"><td colspan="8">${await details(id, v)}</td></tr>`);
+  }
+  document.getElementById('versions').innerHTML = rows.join('') || '<tr><td colspan="8" class="muted">Aún no hay versiones evaluadas.</td></tr>';
+  document.querySelectorAll('tr.v').forEach(tr => tr.onclick = () => {
+    open.has(tr.dataset.id) ? open.delete(tr.dataset.id) : open.add(tr.dataset.id); render();
+  });
+  const lb = await fetch('../LOGBOOK.md?t=' + Date.now()).then(r => r.ok ? r.text() : '').catch(() => '');
+  document.getElementById('logbook').textContent = lb || 'Vacía hasta que termine el baseline.';
+  const log = document.getElementById('log');
+  log.textContent = (state.log || []).slice().reverse().join('\n');
+}
+
+async function details(id, v) {
+  let html = `<pre>${esc(v.hypothesis)}</pre>`;
+  for (const task of cfg.tasks) for (let r = 1; r <= Math.max(v.reps || 0, 1); r++) {
+    const base = `../runs/${id}/${task}/r${r}/`;
+    const [m, j, d] = await Promise.all(['metrics', 'judge', 'digest'].map(f => get(base + f + '.json')));
+    if (!m) continue;
+    const models = Object.entries(m.model_usage || {}).map(([k, u]) =>
+      `${k}: in ${u.inputTokens ?? '?'} · out ${u.outputTokens ?? '?'} · cache r ${u.cacheReadInputTokens ?? '?'}`).join('<br>');
+    const tools = Object.entries((d || {}).tool_calls || {}).slice(0, 8).map(([k, n]) => `${k}×${n}`).join(' · ');
+    const heavy = Object.entries((d || {}).tool_result_chars || {}).slice(0, 5).map(([k, n]) => `${k} ${Math.round(n / 1000)}k car.`).join(' · ');
+    html += `<div style="margin-top:10px"><b>${task} · r${r}</b> — ${j ? (j.go ? 'GO' : j.go === false ? 'NO GO' : 'juez falló') : 'sin juzgar'} · cuota 5h ${fmt(m.quota_pct && m.quota_pct.five_hour, '%')}
+      · ${mins(m.duration_s)} · ${m.num_turns ?? '?'} turnos · pico contexto ${fmt(d && d.peak_main_context_tokens)}
+      ${m.timed_out ? ' · <b style="color:var(--bad)">TIMEOUT</b>' : ''}
+      <div class="small muted">${models}</div><div class="small muted">${tools}</div><div class="small muted">más texto al contexto: ${heavy || '—'}</div>
+      ${j ? `<div class="small" style="margin-top:4px">${esc(j.summary)}</div><ul class="small">${(j.blocking_issues || []).concat(j.minor_issues || []).slice(0, 6).map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}</div>`;
+  }
+  return html;
+}
+
+function chart(vals, ids) {
+  const svg = document.getElementById('chart'), W = 1000, H = 220, P = 30;
+  if (!vals.length) { svg.innerHTML = '<text x="20" y="110">Sin datos todavía</text>'; return; }
+  const x = i => P + (vals.length === 1 ? (W - 2 * P) / 2 : i * (W - 2 * P) / (vals.length - 1));
+  const maxQ = Math.max(1, ...vals.map(v => v.quota_pct || 0)) * 1.15;
+  const y = v => H - P - (v / maxQ) * (H - 2 * P);
+  const pts = vals.map((v, i) => v.quota_pct == null ? null : [x(i), y(v.quota_pct), v]).filter(Boolean);
+  svg.innerHTML = `<line x1="${P}" x2="${W - P}" y1="${H - P}" y2="${H - P}" stroke="#e4e4df"/>` +
+    vals.map((v, i) => `<text x="${x(i)}" y="${H - 10}" text-anchor="middle">${ids[i]}${v.status === 'champion' ? ' ★' : ''}</text>`).join('') +
+    `<polyline fill="none" stroke="var(--c)" stroke-width="2" points="${pts.map(p => p[0] + ',' + p[1]).join(' ')}"/>` +
+    pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${p[2].go ? 'var(--ok)' : 'var(--bad)'}"/>` +
+      `<text x="${p[0]}" y="${p[1] - 10}" text-anchor="middle">${p[2].quota_pct}%</text>`).join('');
+}
+
+async function renderNext() {
+  const n = await get('/api/next');
+  const btn = document.getElementById('nextbtn');
+  if (!n) { document.getElementById('nexttext').textContent = 'Panel sin servidor: arráncalo con python3 loop/loop.py ui'; btn.disabled = true; return; }
+  document.getElementById('nexttext').textContent = n.text;
+  document.getElementById('nextnote').textContent = n.running ? 'Hay un paso en marcha: espera a que termine.'
+    : n.runnable ? 'Nada se ejecuta hasta que pulses el botón.' : 'Este paso no se lanza desde aquí.';
+  btn.disabled = n.running || !n.runnable;
+}
+
+async function launch() {
+  const n = await get('/api/next');
+  if (!n || !confirm('¿Lanzar este paso? Consume cuota.\n\n' + n.text)) return;
+  const r = await fetch('/api/next', {method: 'POST'});
+  if (!r.ok) alert((await r.json()).error);
+  renderNext();
+}
+
+render(); renderNext(); setInterval(() => { render(); renderNext(); }, 5000);
+</script>
+</body>
+</html>

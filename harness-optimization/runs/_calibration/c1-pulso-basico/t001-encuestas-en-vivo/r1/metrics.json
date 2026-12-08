@@ -1,0 +1,91 @@
+{
+  "version": "v000",
+  "task": "t001-encuestas-en-vivo",
+  "rep": 1,
+  "finished_at": "2026-12-06T11:09:37+00:00",
+  "quota_pct": {
+    "five_hour": 25.0,
+    "seven_day": 2.0
+  },
+  "quota_before": {
+    "at": 1796554535.648427,
+    "five_hour": {
+      "pct": 23.0,
+      "resets_at": "2026-12-06T14:50:00.567692+00:00"
+    },
+    "seven_day": {
+      "pct": 13.0,
+      "resets_at": "2026-12-11T23:00:00.567711+00:00"
+    }
+  },
+  "quota_after": {
+    "at": 1796555376.474663,
+    "five_hour": {
+      "pct": 48.0,
+      "resets_at": "2026-12-06T14:50:00.377221+00:00"
+    },
+    "seven_day": {
+      "pct": 15.0,
+      "resets_at": "2026-12-11T23:00:00.377248+00:00"
+    }
+  },
+  "cost_usd_equiv": 3.2818819999999995,
+  "tokens": {
+    "input_tokens": 66,
+    "output_tokens": 91322,
+    "cache_read_input_tokens": 2553290,
+    "cache_creation_input_tokens": 118065
+  },
+  "model_usage": {
+    "claude-opus-5-5": {
+      "inputTokens": 66,
+      "outputTokens": 91322,
+      "cacheReadInputTokens": 2553290,
+      "cacheCreationInputTokens": 118065,
+      "webSearchRequests": 0,
+      "costUSD": 3.2818819999999995,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 12717,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 118065,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "duration_s": 830.0,
+  "num_turns": 37,
+  "is_error": false,
+  "terminal_reason": "completed",
+  "timed_out": false,
+  "exit_code": 0,
+  "attempts": 1,
+  "hit_limit": false,
+  "final_message": "`, todos pasan; el TypeScript compila sin errores.\n- **Revisión visual:** miré capturas en móvil y escritorio, con tema oscuro y claro, y corregí los detalles que encontré.\n\n## Cómo está hecho\n- **polls** (Fastify + PostgreSQL): está organizado en capas: dominio, persistencia, HTTP y publicación en Redis. Las entradas se validan y los errores siempre tienen la misma forma (`{ error: { code, message, details } }`), con códigos 400, 404, 409 y 422.\n  - Un dispositivo solo puede votar una vez porque la base de datos no admite dos votos con la misma encuesta y dispositivo. El voto y los contadores se guardan juntos, de modo que un voto repetido nunca se cuenta dos veces, aunque llegue a la vez que otro.\n- **live**: recibe los votos por Redis pub/sub, nunca de la base de datos, y los envía a los navegadores por SSE. Guarda en memoria los últimos resultados de cada encuesta para enviarlos a quien se conecta.\n  - El total de votos solo puede crecer, así que tanto el servicio como el navegador descartan los resultados que lleguen desordenados o atrasados.\n- **web** (React + TypeScript, servida por nginx):\n  - **Pantallas:** portada con encuestas recientes, formulario de creación y página de la encuesta con enlace para copiar o compartir.\n  - **Animaciones:** barras animadas y números que cuentan hasta el valor nuevo.\n  - **Estados:** cargando, vacío, error y 404.\n  - **Accesibilidad:** navegación por teclado, lectores de pantalla, tema claro/oscuro y respeto a \"reducir movimiento\".\n\n## Limitaciones\n- El identificador del dispositivo se guarda en el navegador sin necesidad de cuenta, así que quien borre los datos del navegador o use otro puede volver a votar.\n- Los resultados que guarda `live` se pierden al reiniciarlo. No se pierde ningún voto: el navegador vuelve a pedirlos a la API al reconectar.\n\nEl `README.md` explica cómo arrancarlo, la API y cómo ejecutar los tests. He dejado los contenedores en marcha y no he hecho commit; los cambios están sin confirmar en `master`.",
+  "workspace": "/Users/mydherin/.cache/harness-optimization/ws/v000__t001-encuestas-en-vivo__r1"
+}

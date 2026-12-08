@@ -1,0 +1,12 @@
+{
+  "tasks": ["t001-encuestas-en-vivo"],
+  "confirm_runs": 2,
+  "min_quota_gain": 0.05,
+  "min_time_gain": 0.10,
+  "max_iterations": 10,
+  "patience": 3,
+  "five_hour_ceiling_pct": 95,
+  "seven_day_stop_pct": 70,
+  "judge": {"model": "claude-opus-5-5", "effort": "medium", "timeout_min": 25},
+  "optimizer": {"model": "claude-opus-5-5", "effort": "medium", "timeout_min": 40}
+}

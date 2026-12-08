@@ -1,0 +1,15 @@
+{
+  "go": true,
+  "summary": "`docker compose up --build` levantó los cinco servicios y todos quedaron sanos. Probé el flujo completo con curl y Playwright y funcionó: crear una encuesta, votar, ver cómo el voto duplicado devuelve 409 sin contarse dos veces, y ver en un segundo navegador los resultados actualizados por SSE sin recargar. Las capturas a 390 px y a 1440 px muestran una interfaz moderna y pulida, con estados de carga (skeleton), error y 404, validación en línea, toasts y barras animadas. El código está bien separado: en polls, dominio, servicio, repositorios con puertos (PostgreSQL y en memoria), capa HTTP y publicador Redis; en live, un subscriber de Redis, un hub y SSE sin acceso a la base de datos; y en la SPA, api, hooks, features y ui. Además hay tests en los tres proyectos.",
+  "blocking_issues": [],
+  "minor_issues": [
+    "En el segundo navegador, que no ha votado, la vista de resultados muestra 'Volver a votar'; el texto confunde un poco.",
+    "En la página de una encuesta a 390 px, el toast tapa en parte la tarjeta de ayuda de abajo.",
+    "GET /api/polls/:id con un id de formato inválido devuelve 400 en vez de 404 (es defendible, pero no es lo que se esperaría a primera vista).",
+    "El repositorio incluye web/dist y tsconfig.tsbuildinfo, que son artefactos de build."
+  ],
+  "overhead_quota_pct": {
+    "five_hour": 3.0,
+    "seven_day": 0.0
+  }
+}
